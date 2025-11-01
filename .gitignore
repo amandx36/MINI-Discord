@@ -1,0 +1,23 @@
+# Node / React
+Front-End/node_modules
+Front-End/build
+Front-End/.env
+
+# Java / Spring Boot
+Back-End/target
+Back-End/.idea
+Back-End/.mvn
+Back-End/.project
+Back-End/.classpath
+Back-End/.settings
+
+# Docker
+mongo_data/
+*.log
+*.pid
+*.tmp
+*.tar
+
+# System
+.DS_Store
+Thumbs.db
