@@ -1,6 +1,13 @@
 .app-main-container {
   height: 100vh;
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  display: flex;
+}
+
+.app-chat-layout {
+  display: flex;
+  width: 100%;
+  height: 100vh;
 }
 
 * {

@@ -88,3 +88,16 @@
 .message-list-container::-webkit-scrollbar-thumb:hover {
   background: #a8a8a8;
 }
+
+/* Loading and empty states */
+.message-list-loading,
+.message-list-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: #999;
+  font-size: 14px;
+}
+
+.message-list-loading {
+  animation: pulse 1.5s infinite;
+}

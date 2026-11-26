@@ -1,110 +1,86 @@
 import React, { useState, useEffect } from 'react';
 import JoinPage from './Components/JoinPage/JoinPage';
 import ChatPage from './Components/ChatPage/ChatPage';
-import { WebSocketService } from './services/websocketService';
-import { MESSAGES_API } from './utils/constants';
+import RoomSidebar from './Components/RoomSidebar/RoomSidebar';
+import { useRoomChat } from './hooks/useRoomChat';
 import './App.css';
 
 function App() {
-  // State management for the entire application
-  const [userName, setUserName] = useState(''); // Stores the current user's name
-  const [messageText, setMessageText] = useState(''); // Stores the message being typed
-  const [chatMessages, setChatMessages] = useState([]); // Stores all chat messages
-  const [isUserJoined, setIsUserJoined] = useState(false); // Tracks if user has joined the chat currently set false 
-  const [websocketService] = useState(new WebSocketService()); // WebSocket service instance that help use to connect to backend api dude 
+  // User state
+  const [userName, setUserName] = useState('');
+  const [isUserJoined, setIsUserJoined] = useState(false);
+  
+  // Room state
+  const [activeRoomId, setActiveRoomId] = useState(null);
+  const [activeRoomName, setActiveRoomName] = useState(null);
+  const [roomTokens, setRoomTokens] = useState({}); // { roomId: token }
+  
+  // Message input state
+  const [messageText, setMessageText] = useState('');
+  
+  // Use the custom hook for room chat
+  const {
+    messages,
+    connectionStatus,
+    loading,
+    sendJoinMessage,
+    sendChatMessage,
+    messagesEndRef,
+  } = useRoomChat(activeRoomId, roomTokens[activeRoomId], userName);
 
-  // Effect hook that runs when isUserJoined state changes
+  // Send join message when entering a room
   useEffect(() => {
-    // When user joins the chat
-    if (isUserJoined) {
-      loadPreviousMessages(); // Load previous messages from server
-      connectWebSocket(); // Establish WebSocket connection
+    if (activeRoomId && isUserJoined && connectionStatus === 'Connected') {
+      sendJoinMessage();
     }
+  }, [activeRoomId, isUserJoined, connectionStatus, sendJoinMessage]);
 
-    // Cleanup function - runs when component unmounts or before re-running the effect
-    return () => {
-      websocketService.disconnect(); // Disconnect WebSocket when leaving
-    };
-  }, [isUserJoined]); // Dependency array - effect runs when isUserJoined changes
-
-
-
-  // Function to establish WebSocket connection
-  const connectWebSocket = () => {
-    websocketService.connect(
-      // Callback when a new message is received via WebSocket
-      (newMessage) => {
-        // Add new message to the chat messages array
-        setChatMessages(prev => [...prev, newMessage]);
-      },
-      // Callback when WebSocket connection is successfully established
-      () => {
-        // Send a join message to notify other users
-        websocketService.sendJoinMessage(userName);
-      }
-    );
-  };
-
-
-
-  // Function to load previous messages from the server
-  const loadPreviousMessages = async () => {
-    try {
-      // Fetch previous messages from the API
-      const response = await fetch(MESSAGES_API);
-      const messages = await response.json();
-      // Set the chat messages with the loaded messages
-      setChatMessages(messages);
-    } catch (error) {
-      console.error('Error loading previous messages:', error);
-    }
-  };
-
-
-
-  // Handler for joining the chat
+  // Handler for joining the app (entering display name)
   const handleJoinChat = () => {
-    // Check if username is not empty
     if (userName.trim()) {
-      setIsUserJoined(true); // Set joined state to true
+      setIsUserJoined(true);
     }
   };
 
-
+  // Handler for selecting a room from sidebar
+  const handleRoomSelect = (roomId, roomName, token) => {
+    // Store token if provided (for PROTECTED rooms)
+    if (token) {
+      setRoomTokens(prev => ({ ...prev, [roomId]: token }));
+    }
+    
+    // Set active room
+    setActiveRoomId(roomId);
+    setActiveRoomName(roomName);
+    
+    // Clear message input when switching rooms
+    setMessageText('');
+  };
 
   // Handler for sending a message
   const handleSendMessage = () => {
-    // Check if message is not empty
-    if (messageText.trim()) {
-      // Send message via WebSocket
-      websocketService.sendChatMessage(userName, messageText);
-      setMessageText(''); // Clear the message input field
+    if (messageText.trim() && activeRoomId) {
+      sendChatMessage(messageText);
+      setMessageText('');
     }
   };
-
-
 
   // Handler for keyboard events (Enter key)
   const handleKeyPress = (event) => {
     if (event.key === 'Enter') {
-      // If user hasn't joined yet, join on Enter press
       if (!isUserJoined) {
         handleJoinChat();
-      } else {
-        // If user has joined, send message on Enter press
+      } else if (activeRoomId) {
         handleSendMessage();
       }
     }
   };
 
-
-  
-  // Main render method
+  // Main render
   return (
     <div className="app-main-container">
-      {/* Conditional rendering based on join status */}
       {!isUserJoined ? (
-        // Show JoinPage if user hasn't joined yet
+        // Show JoinPage if user hasn't entered their name yet
         <JoinPage
           userName={userName}
           setUserName={setUserName}
@@ -112,15 +88,29 @@ function App() {
           onKeyPress={handleKeyPress}
         />
       ) : (
-        // Show ChatPage if user has joined
-        <ChatPage
-          userName={userName}
-          messageText={messageText}
-          setMessageText={setMessageText}
-          messages={chatMessages}
-          onSendMessage={handleSendMessage}
-          onKeyPress={handleKeyPress}
-        />
+        // Show chat interface with sidebar and chat area
+        <div className="app-chat-layout">
+          <RoomSidebar
+            userName={userName}
+            onRoomSelect={handleRoomSelect}
+            activeRoomId={activeRoomId}
+            roomTokens={roomTokens}
+          />
+          
+          <ChatPage
+            userName={userName}
+            roomId={activeRoomId}
+            roomName={activeRoomName}
+            connectionStatus={connectionStatus}
+            messages={messages}
+            messagesEndRef={messagesEndRef}
+            loading={loading}
+            messageText={messageText}
+            setMessageText={setMessageText}
+            onSendMessage={handleSendMessage}
+            onKeyPress={handleKeyPress}
+          />
+        </div>
       )}
     </div>
   );

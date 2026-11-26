@@ -1,8 +1,5 @@
-const IS_PRODUCTION = import.meta.env.PROD;
-
-export const API_BASE = IS_PRODUCTION
-  ? "http://localhost:8080"   // when in Docker
-  : "http://localhost:8080";  // when running locally
+// Read backend URL from environment variable with fallback
+export const API_BASE = process.env.REACT_APP_API_URL || "http://localhost:8080";
 
 export const WEBSOCKET_URL = `${API_BASE}/ws`;
-export const MESSAGES_API = `${API_BASE}/api/chat/messages`;
+export const ROOMS_API = `${API_BASE}/api/rooms`;

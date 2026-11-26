@@ -1,13 +1,20 @@
 import React from 'react';
 import './MessageList.css';
 
-const MessageList = ({ messages }) => {
+const MessageList = ({ messages, messagesEndRef, loading }) => {
   return (
     <div className="message-list-container">
-       {/* Bina ? ke agar messages undefined hota toh error aata: */}
-      {messages?.map?.((msg, index) => ( 
+      {loading && (
+        <div className="message-list-loading">Loading messages...</div>
+      )}
+      
+      {!loading && messages?.length === 0 && (
+        <div className="message-list-empty">No messages yet. Start the conversation!</div>
+      )}
+      
+      {messages?.map?.((msg) => ( 
         <div 
-          key={index} 
+          key={msg.id || `${msg.studentName}-${msg.timestamp}`}
           className={`message-list-item ${msg.type === 'JOIN' ? 'message-join' : 'message-chat'}`}
         >
           {msg.type === 'JOIN' ? (
@@ -25,7 +32,10 @@ const MessageList = ({ messages }) => {
             {new Date(msg.timestamp).toLocaleTimeString()}
           </span>
         </div>
-      )) || <div>No messages found</div>}
+      ))}
+      
+      {/* Invisible element for auto-scroll */}
+      <div ref={messagesEndRef} />
     </div>
   );
 };

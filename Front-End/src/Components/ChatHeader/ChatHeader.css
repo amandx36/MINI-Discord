@@ -58,3 +58,22 @@
 .chat-header-username {
   font-weight: bold;
 }
+
+/* Connection status colors */
+.chat-header-online-dot.connected {
+  background: green;
+  animation: pulse 2s infinite;
+}
+
+.chat-header-online-dot.disconnected {
+  background: #999;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
