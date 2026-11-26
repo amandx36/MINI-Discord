@@ -1,16 +1,19 @@
 package com.CollageProject.collageDiscord.model;
 
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDateTime;
 
 import org.springframework.data.annotation.Id;
 
-@Document(collection = "messages") // this for the mongodb
+@Document(collection = "messages")
+@CompoundIndex(name = "roomId_timestamp_idx", def = "{'roomId': 1, 'timestamp': 1}")
 public class Message {
 
-    @Id // act as a primary key
+    @Id
     private String id;
+    private String roomId;
     private String studentName;
     private String content;
     private LocalDateTime timestamp;
@@ -26,7 +29,8 @@ public class Message {
 
     }
 
-    public Message(String studentName, String content, MessageType type) {
+    public Message(String roomId, String studentName, String content, MessageType type) {
+        this.roomId = roomId;
         this.studentName = studentName;
         this.content = content;
         this.timestamp = LocalDateTime.now();
@@ -43,6 +47,14 @@ public class Message {
 
     public void setId(String id) {
         this.id = id;
+    }
+
+    public String getRoomId() {
+        return roomId;
+    }
+
+    public void setRoomId(String roomId) {
+        this.roomId = roomId;
     }
 
     public String getStudentName() {

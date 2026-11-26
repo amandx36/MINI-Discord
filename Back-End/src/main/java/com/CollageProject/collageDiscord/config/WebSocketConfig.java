@@ -1,6 +1,8 @@
 package com.CollageProject.collageDiscord.config;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.web.socket.config.annotation.*;
 
@@ -19,12 +21,14 @@ import org.springframework.web.socket.config.annotation.*;
 
 public class WebSocketConfig  implements WebSocketMessageBrokerConfigurer {
  
+    @Autowired
+    private RoomGuardInterceptor roomGuardInterceptor;
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws").setAllowedOriginPatterns("*").withSockJS();
     }
-    // “Frontend walo, agar tum backend se WebSocket connection open karna chahte ho — to /ws pe connect karo!”
+    // "Frontend walo, agar tum backend se WebSocket connection open karna chahte ho — to /ws pe connect karo!"
     // Main server ke /ws gate se entry le raha hoon. 
 
 
@@ -37,9 +41,15 @@ public class WebSocketConfig  implements WebSocketMessageBrokerConfigurer {
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
         registry.setApplicationDestinationPrefixes("/app");
-      //   “Jitne bhi messages frontend se server ko bhejne hain, wo /app se start honge.”
+      //   "Jitne bhi messages frontend se server ko bhejne hain, wo /app se start honge."
         registry.enableSimpleBroker("/topic");
-       //  “Jitne bhi messages server se broadcast hone hain (to all connected users), wo /topic channel me jayenge.”
+       //  "Jitne bhi messages server se broadcast hone hain (to all connected users), wo /topic channel me jayenge."
        // /topic = Server → React ke liye broadcast channel 📡
+    }
+
+    @Override
+    public void configureClientInboundChannel(ChannelRegistration registration) {
+        // Register the RoomGuardInterceptor to protect room channels
+        registration.interceptors(roomGuardInterceptor);
     }
 }
